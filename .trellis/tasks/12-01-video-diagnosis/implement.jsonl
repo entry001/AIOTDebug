@@ -1,0 +1,6 @@
+{"file": ".trellis/tasks/12-01-aiotdebug-workstation/design.md", "reason": "工作站总架构、媒体通道和插件边界"}
+{"file": ".trellis/tasks/12-01-aiotdebug-workstation/research/binding-decisions.md", "reason": "已确认的 WebSocket、Annex-B、进程隔离和开源边界"}
+{"file": ".trellis/spec/guides/cross-layer-thinking-guide.md", "reason": "跨主进程、渲染进程和原生引擎的边界检查"}
+{"file": ".trellis/spec/guides/code-reuse-thinking-guide.md", "reason": "避免重复实现会话、播放和模型调用"}
+{"file": ".trellis/spec/frontend/workspace-contract.md", "reason": "工程文件白名单、密钥拒绝和插件快照"}
+{"file": ".trellis/spec/frontend/directory-structure.md", "reason": "桌面端主进程、渲染进程和包的位置"}
