@@ -1,0 +1,17 @@
+{
+  "name": "aiotdebug",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @aiotdebug/desktop",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test -w @aiotdebug/shared",
+    "lint": "npm run typecheck"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2"
+  }
+}
