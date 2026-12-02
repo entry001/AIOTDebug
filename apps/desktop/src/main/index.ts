@@ -4,6 +4,7 @@ import { app, BrowserWindow, dialog, ipcMain, type OpenDialogOptions, type SaveD
 import { IPC, toWorkspaceFile, type OpenWorkspaceResult, type SaveWorkspaceResult } from '@aiotdebug/shared'
 import { readWorkspaceFile, writeWorkspaceFile } from '@aiotdebug/shared/node'
 import { loadDesktopPluginSnapshot } from './plugins'
+import { registerSessionHub } from './sessions'
 
 const pluginSnapshot = loadDesktopPluginSnapshot()
 let mainWindow: BrowserWindow | null = null
@@ -54,6 +55,14 @@ function registerIpc(): void {
   })
 
   ipcMain.handle(IPC.pluginStatus, () => pluginSnapshot)
+  ipcMain.on(IPC.windowMinimize, () => mainWindow?.minimize())
+  ipcMain.on(IPC.windowToggleMaximize, () => {
+    if (!mainWindow) return
+    if (mainWindow.isMaximized()) mainWindow.unmaximize()
+    else mainWindow.maximize()
+  })
+  ipcMain.on(IPC.windowClose, () => mainWindow?.close())
+  ipcMain.handle(IPC.windowIsMaximized, () => mainWindow?.isMaximized() ?? false)
 }
 
 function createWindow(): void {
@@ -64,7 +73,8 @@ function createWindow(): void {
     minWidth: 960,
     minHeight: 640,
     title: 'AIOT 调试工作站',
-    backgroundColor: '#020617',
+    backgroundColor: '#07131c',
+    frame: false,
     autoHideMenuBar: true,
     webPreferences: {
       preload: join(rootDir, '../preload/index.js'),
@@ -73,6 +83,11 @@ function createWindow(): void {
       sandbox: false
     }
   })
+  const publishMaximized = (maximized: boolean): void => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(IPC.windowMaximized, maximized)
+  }
+  mainWindow.on('maximize', () => publishMaximized(true))
+  mainWindow.on('unmaximize', () => publishMaximized(false))
 
   mainWindow.on('closed', () => {
     mainWindow = null
@@ -88,6 +103,10 @@ function createWindow(): void {
 
 app.whenReady().then(() => {
   registerIpc()
+  const sessions = registerSessionHub()
+  app.on('before-quit', () => {
+    void sessions.closeAll()
+  })
   createWindow()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

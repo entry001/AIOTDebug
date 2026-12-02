@@ -103,4 +103,58 @@ describe('工程文件读写', () => {
     expect(text).not.toContain('pro-license')
     expect(text).not.toContain('apiKey')
   })
+
+  it('保存连接参数后再打开，参数还在，密钥仍然拒绝', () => {
+    const dir = tempDir()
+    const filePath = path.join(dir, '连接.aiotws.json')
+    const file: WorkspaceFile = {
+      ...sample(),
+      sessions: [
+        {
+          id: 'tcp-1',
+          title: 'TCP 1',
+          kind: 'tcp-client',
+          connection: {
+            host: '127.0.0.1',
+            port: 9000,
+            localPort: 0,
+            path: 'COM3',
+            baudRate: 9600,
+            rts: true,
+            url: 'mqtt://127.0.0.1:1883',
+            topic: 'aiot/bytes',
+            clientId: 'bench',
+            role: 'client',
+            encoding: 'hex'
+          }
+        },
+        { id: 'mqtt-1', title: 'MQTT 1', kind: 'mqtt' }
+      ],
+      layout: {
+        ...sample().layout,
+        activeSessionId: 'mqtt-1'
+      }
+    }
+
+    writeWorkspaceFile(filePath, {
+      ...file,
+      note: '多余说明',
+      sessions: [
+        { ...file.sessions[0], connection: { ...file.sessions[0].connection, note: '忽略' } },
+        { ...file.sessions[1], host: '127.0.0.1' }
+      ]
+    })
+
+    expect(readWorkspaceFile(filePath)).toEqual(file)
+    const text = readFileSync(filePath, 'utf8')
+    expect(text).toContain('127.0.0.1')
+    expect(text).toContain('COM3')
+    expect(text).not.toMatch(/note|apiKey|license/i)
+    expect(() =>
+      toWorkspaceFile({
+        ...file,
+        sessions: [{ ...file.sessions[0], connection: { ...file.sessions[0].connection, apiKey: 'sk-live' } }, file.sessions[1]]
+      })
+    ).toThrow(/拒绝写入密钥字段/)
+  })
 })

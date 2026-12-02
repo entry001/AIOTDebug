@@ -1,4 +1,14 @@
-import { SESSION_KINDS, type Session, type SessionKind, type WorkspaceFile, type WorkspaceLayout, type WorkspaceModel } from './types'
+import {
+  BYTE_ENCODINGS,
+  SESSION_KINDS,
+  type ByteEncoding,
+  type Session,
+  type SessionConnection,
+  type SessionKind,
+  type WorkspaceFile,
+  type WorkspaceLayout,
+  type WorkspaceModel
+} from './types'
 
 export const WORKSPACE_VERSION = 1
 
@@ -56,6 +66,94 @@ function readString(source: Record<string, unknown>, key: string, label: string)
   return value
 }
 
+function readOptionalString(source: Record<string, unknown>, key: string, label: string): string | undefined {
+  if (!(key in source)) return undefined
+  const value = source[key]
+  if (typeof value !== 'string') throw new Error(`${label}必须是字符串`)
+  return value
+}
+
+function readOptionalPort(source: Record<string, unknown>, key: string, label: string): number | undefined {
+  if (!(key in source)) return undefined
+  const value = source[key]
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 65535) {
+    throw new Error(`${label}无效`)
+  }
+  return value
+}
+
+function readEncoding(value: unknown): ByteEncoding {
+  if (typeof value !== 'string' || !(BYTE_ENCODINGS as readonly string[]).includes(value)) {
+    throw new Error('载荷编码无效')
+  }
+  return value as ByteEncoding
+}
+
+/** 只复制连接参数白名单。调用方需要先拒绝密钥字段。 */
+function parseConnection(input: unknown): SessionConnection {
+  if (!isRecord(input)) throw new Error('连接参数格式无效')
+  const connection: SessionConnection = {}
+  const host = readOptionalString(input, 'host', '地址')
+  const path = readOptionalString(input, 'path', '串口')
+  const url = readOptionalString(input, 'url', '地址')
+  const topic = readOptionalString(input, 'topic', '主题')
+  const clientId = readOptionalString(input, 'clientId', '客户端编号')
+  const port = readOptionalPort(input, 'port', '端口')
+  const localPort = readOptionalPort(input, 'localPort', '本地端口')
+  if (host !== undefined) connection.host = host
+  if (port !== undefined) connection.port = port
+  if (localPort !== undefined) connection.localPort = localPort
+  if (path !== undefined) connection.path = path
+  if ('baudRate' in input) {
+    const baudRate = input.baudRate
+    if (typeof baudRate !== 'number' || !Number.isInteger(baudRate) || baudRate <= 0 || baudRate > 10_000_000) {
+      throw new Error('波特率无效')
+    }
+    connection.baudRate = baudRate
+  }
+  if ('rts' in input) {
+    if (typeof input.rts !== 'boolean') throw new Error('RTS 方向无效')
+    connection.rts = input.rts
+  }
+  if (url !== undefined) connection.url = url
+  if (topic !== undefined) connection.topic = topic
+  if (clientId !== undefined) connection.clientId = clientId
+  if ('role' in input) {
+    if (input.role !== 'client' && input.role !== 'server') throw new Error('连接角色无效')
+    connection.role = input.role
+  }
+  if ('encoding' in input) connection.encoding = readEncoding(input.encoding)
+  return connection
+}
+
+/** 读取连接参数。未提供时返回空对象，密钥字段会先被拒绝。 */
+export function readSessionConnection(input: unknown): SessionConnection {
+  if (input === undefined) return {}
+  assertNoSecretFields(input)
+  return parseConnection(input)
+}
+
+export function defaultConnection(kind: SessionKind): SessionConnection | undefined {
+  switch (kind) {
+    case 'serial':
+      return { path: 'COM1', baudRate: 115200, rts: false, encoding: 'hex' }
+    case 'tcp-client':
+      return { host: '127.0.0.1', port: 9000, encoding: 'hex' }
+    case 'tcp-server':
+      return { host: '127.0.0.1', port: 9000, encoding: 'hex' }
+    case 'udp':
+      return { role: 'client', host: '127.0.0.1', port: 9000, localPort: 0, encoding: 'hex' }
+    case 'ws-client':
+      return { url: 'ws://127.0.0.1:9000', encoding: 'hex' }
+    case 'ws-server':
+      return { host: '127.0.0.1', port: 9000, encoding: 'hex' }
+    case 'mqtt':
+      return { url: 'mqtt://127.0.0.1:1883', topic: 'aiot/bytes', clientId: '', encoding: 'hex' }
+    default:
+      return undefined
+  }
+}
+
 function readSession(value: unknown, index: number): Session {
   if (!isRecord(value)) throw new Error(`会话 ${index + 1} 格式无效`)
   const id = readString(value, 'id', `会话 ${index + 1} 的编号`).trim()
@@ -64,7 +162,12 @@ function readSession(value: unknown, index: number): Session {
   if (!id) throw new Error(`会话 ${index + 1} 缺少编号`)
   if (!title) throw new Error(`会话 ${index + 1} 缺少标题`)
   if (!isSessionKind(kind)) throw new Error(`会话 ${index + 1} 的协议不受支持`)
-  return { id, title, kind }
+  const session: Session = { id, title, kind }
+  if ('connection' in value && value.connection !== undefined) {
+    const connection = parseConnection(value.connection)
+    if (Object.keys(connection).length > 0) session.connection = connection
+  }
+  return session
 }
 
 function readLayout(value: unknown, sessionIds: ReadonlySet<string>): WorkspaceLayout {

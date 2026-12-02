@@ -1,10 +1,28 @@
 import type { PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useState } from 'react'
+import { Button, Empty, Input, Select, Tabs } from 'tdesign-react'
+import { isByteKind } from '@aiotdebug/shared'
+import { ByteBench } from './byte-bench'
 import { AI_ENTRIES, SESSION_KIND_LABEL, SESSION_KIND_OPTIONS } from './labels'
+import { Logo, ScopeBackdrop } from './mark'
 import { useWorkspace } from './store'
+import { applyTheme, readTheme, writeTheme, type ThemeMode } from './theme'
+import { TitleBar } from './title-bar'
 
 export function App() {
   const workspace = useWorkspace()
   const { file, active } = workspace
+  const [theme, setTheme] = useState<ThemeMode>(() => readTheme())
+
+  useEffect(() => {
+    applyTheme(theme)
+  }, [theme])
+
+  function toggleTheme(): void {
+    const next = theme === 'dark' ? 'light' : 'dark'
+    setTheme(next)
+    writeTheme(next)
+  }
 
   function startResize(side: 'left' | 'right', event: ReactPointerEvent<HTMLDivElement>): void {
     const startX = event.clientX
@@ -28,132 +46,111 @@ export function App() {
   }
 
   return (
-    <div className="flex h-full flex-col bg-slate-950 text-slate-100">
-      <header className="flex items-center gap-3 border-b border-slate-800 px-4 py-3">
-        <h1 className="text-base font-semibold">AIOT 调试工作站</h1>
-        <button type="button" className="rounded bg-slate-800 px-3 py-1.5 text-sm hover:bg-slate-700" onClick={() => void workspace.open()}>
-          打开工程
-        </button>
-        <button type="button" className="rounded bg-sky-700 px-3 py-1.5 text-sm hover:bg-sky-600" onClick={() => void workspace.save()}>
-          保存工程
-        </button>
-        <p className="truncate text-sm text-slate-400" aria-live="polite">
-          {workspace.status}
-        </p>
-      </header>
-
-      <div className="flex min-h-0 flex-1 overflow-x-auto">
-        <section className="flex shrink-0 flex-col gap-4 border-r border-slate-800 bg-slate-900 p-4" style={{ width: file.layout.leftWidth }}>
-          <h2 className="text-sm font-semibold text-slate-300">连接中心</h2>
-          <label className="flex flex-col gap-2 text-sm">
-            协议
-            <select
-              className="rounded border border-slate-700 bg-slate-950 px-2 py-2"
+    <div className="app-shell">
+      <TitleBar
+        status={workspace.status}
+        theme={theme}
+        onOpen={() => void workspace.open()}
+        onSave={() => void workspace.save()}
+        onToggleTheme={toggleTheme}
+      />
+      <div className="workbench">
+        <ScopeBackdrop />
+        <section className="pane pane-side" style={{ width: file.layout.leftWidth }}>
+          <h2 className="pane-title">连接中心</h2>
+          <label className="field">
+            <span>协议</span>
+            <Select
               value={workspace.kind}
-              onChange={(event) => workspace.setKind(event.target.value as typeof workspace.kind)}
-            >
-              {SESSION_KIND_OPTIONS.map((item) => (
-                <option key={item} value={item}>
-                  {SESSION_KIND_LABEL[item]}
-                </option>
-              ))}
-            </select>
+              popupProps={{ attach: () => document.body, overlayInnerStyle: { maxHeight: 420 } }}
+              options={SESSION_KIND_OPTIONS.map((item) => ({ label: SESSION_KIND_LABEL[item], value: item }))}
+              onChange={(value) => workspace.setKind(value as typeof workspace.kind)}
+            />
           </label>
-          <button type="button" className="rounded bg-sky-700 px-3 py-2 text-sm hover:bg-sky-600" onClick={workspace.createSession}>
+          <Button theme="primary" block onClick={workspace.createSession}>
             新建会话
-          </button>
-          <p className="text-xs leading-5 text-slate-400">占位连接，只记录协议和标题，不会真正收发。</p>
+          </Button>
+          <p className="hint">串口、TCP、UDP、WebSocket 和 MQTT 可以收发。媒体协议仍是占位。连接参数会写入工程，重新打开后不会自动重连。</p>
         </section>
-
-        <div
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="调整连接中心宽度"
-          className="w-1 shrink-0 cursor-col-resize bg-slate-800 hover:bg-sky-500"
-          onPointerDown={(event) => startResize('left', event)}
-        />
-
-        <main className="flex min-w-60 flex-1 flex-col">
-          <div className="border-b border-slate-800 px-4 py-3">
-            <h2 className="text-sm font-semibold text-slate-300">工作台</h2>
-          </div>
-          <div className="flex gap-2 overflow-x-auto border-b border-slate-800 px-3 py-2" role="tablist" aria-label="会话标签">
-            {file.sessions.length === 0 && <span className="text-sm text-slate-500">还没有会话</span>}
-            {file.sessions.map((session) => {
-              const selected = session.id === file.layout.activeSessionId
-              return (
-                <div key={session.id} className={`flex items-center rounded ${selected ? 'bg-slate-800' : 'bg-slate-900'}`}>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={selected}
-                    className="px-3 py-1.5 text-sm"
-                    onClick={() => workspace.activate(session.id)}
-                  >
-                    {session.title.trim() || '未命名会话'}
-                  </button>
-                  <button type="button" className="px-2 text-slate-400 hover:text-white" aria-label={`关闭${session.title.trim() || '未命名会话'}`} onClick={() => workspace.closeSession(session.id)}>
-                    ×
-                  </button>
-                </div>
-              )
-            })}
-          </div>
-          <div className="flex flex-1 flex-col gap-4 p-6">
+        <div role="separator" aria-orientation="vertical" aria-label="调整连接中心宽度" className="splitter" onPointerDown={(event) => startResize('left', event)} />
+        <main className="pane pane-main">
+          {file.sessions.length > 0 && (
+            <div className="session-tabs">
+              <Tabs
+                value={file.layout.activeSessionId ?? file.sessions[0]?.id}
+                onChange={(value) => workspace.activate(String(value))}
+                onRemove={({ value }) => workspace.closeSession(String(value))}
+              >
+                {file.sessions.map((session) => (
+                  <Tabs.TabPanel key={session.id} value={session.id} label={session.title.trim() || '未命名会话'} removable destroyOnHide={false} />
+                ))}
+              </Tabs>
+            </div>
+          )}
+          <div className="stage">
             {active ? (
-              <>
-                <label className="flex max-w-md flex-col gap-2 text-sm">
-                  会话名称
-                  <input
-                    className="rounded border border-slate-700 bg-slate-900 px-3 py-2"
-                    value={active.title}
-                    onChange={(event) => workspace.renameSession(active.id, event.target.value)}
-                    onBlur={(event) => workspace.renameSession(active.id, event.currentTarget.value.trim() || '未命名会话')}
-                  />
-                </label>
-                <p className="text-sm text-slate-300">协议：{SESSION_KIND_LABEL[active.kind]}</p>
-                <div className="rounded border border-dashed border-slate-700 p-6 text-sm leading-6 text-slate-400">
-                  当前会话尚未连接。这一阶段只保留占位，不会收发数据。
-                </div>
-              </>
+              isByteKind(active.kind) ? (
+                <ByteBench workspace={workspace} />
+              ) : (
+                <>
+                  <label className="inline-field">
+                    <span>名称</span>
+                    <Input
+                      value={active.title}
+                      onChange={(value) => workspace.renameSession(active.id, value)}
+                      onBlur={(value) => workspace.renameSession(active.id, value.trim() || '未命名会话')}
+                    />
+                  </label>
+                  <Empty title="当前协议尚未接入" description="选择后不会建立连接。" />
+                </>
+              )
             ) : (
-              <p className="text-sm text-slate-400">在左侧选择协议并新建会话。</p>
+              <Empty title="还没有会话" description="在左侧选择协议，然后新建会话。" />
             )}
           </div>
         </main>
-
-        <div
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="调整 AI 面板宽度"
-          className="w-1 shrink-0 cursor-col-resize bg-slate-800 hover:bg-sky-500"
-          onPointerDown={(event) => startResize('right', event)}
-        />
-
-        <aside className="flex shrink-0 flex-col gap-3 border-l border-slate-800 bg-slate-900 p-4" style={{ width: file.layout.rightWidth }}>
-          <h2 className="text-sm font-semibold text-slate-300">AI 面板</h2>
-          {AI_ENTRIES.map((entry) => (
-            <button key={entry} type="button" className="rounded border border-slate-700 px-3 py-2 text-left text-sm text-slate-500" disabled>
-              {entry}
-            </button>
-          ))}
-          <p className="text-xs text-slate-500">这些入口当前不可用。</p>
-          <dl className="mt-2 space-y-2 text-sm">
-            <div className="flex justify-between gap-3">
+        <div role="separator" aria-orientation="vertical" aria-label="调整 AI 面板宽度" className="splitter" onPointerDown={(event) => startResize('right', event)} />
+        <aside className="pane pane-side pane-ai" style={{ width: file.layout.rightWidth }}>
+          <header className="ai-head">
+            <Logo size={36} />
+            <div>
+              <h2 className="pane-title">AI 副驾驶</h2>
+              <p className="hint">选中中间的字节，这里负责读懂它。</p>
+            </div>
+          </header>
+          <svg className="ai-trace" viewBox="0 0 280 28" aria-hidden="true">
+            <path d="M0 16h36l14-10 16 18 14-12 18 8h182" />
+          </svg>
+          <p className="ai-selection">
+            {workspace.selection
+              ? `待解析：${workspace.file.sessions.find((item) => item.id === workspace.selection?.sessionId)?.title.trim() || '未命名会话'}，第 ${workspace.selection.startOffset} 到 ${workspace.selection.endOffset} 字节`
+              : '先在中间点一行字节，这里才会有东西可解析。'}
+          </p>
+          <div className="ai-list">
+            {AI_ENTRIES.map((entry) => (
+              <button key={entry.name} type="button" className="ai-entry" disabled>
+                <span>{entry.name}</span>
+                <small>{entry.detail}</small>
+              </button>
+            ))}
+          </div>
+          <p className="hint">入口还没接上。选区会留在这里，接上之后直接用。</p>
+          <dl className="meta-list">
+            <div>
               <dt>报告导出</dt>
               <dd>{workspace.plugins.exporterLabel}</dd>
             </div>
-            <div className="flex justify-between gap-3">
+            <div>
               <dt>License</dt>
               <dd>{workspace.plugins.licenseLabel}</dd>
             </div>
-            <div className="flex justify-between gap-3 text-slate-400">
+            <div>
               <dt>模型</dt>
-              <dd className="truncate">{file.model.name || '未配置'}</dd>
+              <dd>{file.model.name || '未配置'}</dd>
             </div>
-            <div className="flex flex-col gap-1 text-slate-400">
+            <div>
               <dt>Ollama</dt>
-              <dd className="truncate">{file.model.ollamaBaseUrl}</dd>
+              <dd>{file.model.ollamaBaseUrl}</dd>
             </div>
           </dl>
         </aside>

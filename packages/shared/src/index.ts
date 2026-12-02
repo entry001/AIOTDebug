@@ -1,6 +1,12 @@
 export {
+  BYTE_ENCODINGS,
   IPC,
   SESSION_KINDS,
+  isByteKind,
+  type ByteDirection,
+  type ByteEncoding,
+  type ByteRecordView,
+  type ByteSelection,
   type DesktopBridge,
   type ExporterSlot,
   type LicenseState,
@@ -10,10 +16,24 @@ export {
   type PromptSlot,
   type SaveWorkspaceResult,
   type Session,
+  type SessionActionResult,
+  type SessionBatch,
+  type SessionConnection,
   type SessionKind,
+  type SessionOpenRequest,
+  type SessionRuntimeState,
+  type SessionSendRequest,
   type UserSecrets,
   type WorkspaceFile,
   type WorkspaceLayout,
   type WorkspaceModel
 } from './types'
-export { WORKSPACE_VERSION, assertNoSecretFields, createEmptyWorkspace, serializeWorkspace, toWorkspaceFile } from './workspace'
+export {
+  WORKSPACE_VERSION,
+  assertNoSecretFields,
+  createEmptyWorkspace,
+  defaultConnection,
+  readSessionConnection,
+  serializeWorkspace,
+  toWorkspaceFile
+} from './workspace'

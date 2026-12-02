@@ -1,0 +1,32 @@
+{
+  "name": "@aiotdebug/protocol",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./view": {
+      "types": "./src/view.ts",
+      "default": "./src/view.ts"
+    }
+  },
+  "dependencies": {
+    "@aiotdebug/shared": "0.0.1",
+    "mqtt": "5.17.0",
+    "serialport": "13.0.0",
+    "ws": "8.23.1"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "aedes": "1.2.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

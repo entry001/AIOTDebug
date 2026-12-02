@@ -16,4 +16,9 @@ export const SESSION_KIND_LABEL: Record<SessionKind, string> = {
 
 export const SESSION_KIND_OPTIONS = SESSION_KINDS
 
-export const AI_ENTRIES = ['解析报文', '生成指令', '压测脚本', '视频诊断'] as const
+export const AI_ENTRIES = [
+  { name: '解析报文', detail: '把选中字节读成字段' },
+  { name: '生成指令', detail: '按描述写出可发送的一帧' },
+  { name: '压测脚本', detail: '先预览，再重复发送' },
+  { name: '视频诊断', detail: '用最近十秒的信令找卡顿' }
+] as const
