@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "command": "C:\Users\fxc\.local\bin\C:\Users\fxc\.local\bin\C:\Users\fxc\.local\bin\python3.12.exe.12.exe.12.exe .cursor/hooks/inject-subagent-context.py",
+        "matcher": "Task|Subagent",
+        "timeout": 30
+      }
+    ],
+    "sessionStart": [
+      {
+        "command": "C:\Users\fxc\.local\bin\C:\Users\fxc\.local\bin\C:\Users\fxc\.local\bin\python3.12.exe.12.exe.12.exe .cursor/hooks/session-start.py",
+        "timeout": 30
+      }
+    ],
+    "beforeShellExecution": [
+      {
+        "command": "C:\Users\fxc\.local\bin\C:\Users\fxc\.local\bin\C:\Users\fxc\.local\bin\python3.12.exe.12.exe.12.exe .cursor/hooks/inject-shell-session-context.py",
+        "timeout": 5
+      }
+    ]
+  }
+}
