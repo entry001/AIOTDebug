@@ -2,12 +2,15 @@
   "name": "@aiotdebug/desktop",
   "version": "0.0.1",
   "private": true,
+  "description": "AIOT 调试工作站",
+  "author": "AIOTDebug",
   "main": "./out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "preview": "electron-vite preview",
-    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json"
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "pack": "npm run build && node scripts/stage-engine.mjs && node scripts/build-engine.mjs && node scripts/write-notices.mjs && node scripts/pack-win.mjs && node scripts/verify-package.mjs"
   },
   "dependencies": {
     "@aiotdebug/plugin-api": "0.0.1",
@@ -15,16 +18,17 @@
     "@aiotdebug/shared": "0.0.1",
     "mqtt": "5.17.0",
     "serialport": "13.0.0",
-    "tdesign-icons-react": "^0.6.12",
-    "tdesign-react": "^1.19.0",
     "ws": "8.23.1"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.5",
+    "tdesign-icons-react": "^0.6.12",
+    "tdesign-react": "^1.19.0",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
     "electron": "45.5.0",
+    "electron-builder": "^26.18.0",
     "electron-vite": "6.0.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",

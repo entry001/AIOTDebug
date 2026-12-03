@@ -1,0 +1,12 @@
+{
+  "name": "FFmpeg",
+  "license": "LGPL-2.1-or-later",
+  "source": "https://github.com/FFmpeg/FFmpeg",
+  "licenseUrl": "https://raw.githubusercontent.com/FFmpeg/FFmpeg/master/COPYING.LGPLv2.1",
+  "licenseNoteUrl": "https://raw.githubusercontent.com/FFmpeg/FFmpeg/master/LICENSE.md",
+  "buildProject": "https://github.com/BtbN/FFmpeg-Builds",
+  "buildUrl": "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-lgpl-shared.zip",
+  "mirrors": [
+    "https://gh-proxy.com/https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-lgpl-shared.zip"
+  ]
+}

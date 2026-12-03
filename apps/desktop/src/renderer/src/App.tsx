@@ -1,6 +1,6 @@
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { useEffect, useState } from 'react'
-import { Button, Empty, Input, Select, Tabs } from 'tdesign-react'
+import { Button, Dialog, Empty, Input, Select, Tabs } from 'tdesign-react'
 import { isByteKind } from '@aiotdebug/shared'
 import { ByteBench } from './byte-bench'
 import { AI_ENTRIES, SESSION_KIND_LABEL, SESSION_KIND_OPTIONS } from './labels'
@@ -13,10 +13,18 @@ export function App() {
   const workspace = useWorkspace()
   const { file, active } = workspace
   const [theme, setTheme] = useState<ThemeMode>(() => readTheme())
+  const [noticesOpen, setNoticesOpen] = useState(false)
+  const [notices, setNotices] = useState('')
 
   useEffect(() => {
     applyTheme(theme)
   }, [theme])
+
+  async function showNotices(): Promise<void> {
+    const text = window.desktop ? await window.desktop.getOpenSourceNotices() : '当前环境读不到开源声明。'
+    setNotices(text)
+    setNoticesOpen(true)
+  }
 
   function toggleTheme(): void {
     const next = theme === 'dark' ? 'light' : 'dark'
@@ -152,9 +160,20 @@ export function App() {
               <dt>Ollama</dt>
               <dd>{file.model.ollamaBaseUrl}</dd>
             </div>
+            <div>
+              <dt>开源组件</dt>
+              <dd>
+                <button type="button" className="text-button" onClick={() => void showNotices()}>
+                  查看声明
+                </button>
+              </dd>
+            </div>
           </dl>
         </aside>
       </div>
+      <Dialog header="开源声明" visible={noticesOpen} width="720px" footer={false} placement="center" onClose={() => setNoticesOpen(false)}>
+        <pre className="notices-body">{notices}</pre>
+      </Dialog>
     </div>
   )
 }

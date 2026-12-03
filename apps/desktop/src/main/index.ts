@@ -1,8 +1,10 @@
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { app, BrowserWindow, dialog, ipcMain, type OpenDialogOptions, type SaveDialogOptions } from 'electron'
 import { IPC, toWorkspaceFile, type OpenWorkspaceResult, type SaveWorkspaceResult } from '@aiotdebug/shared'
 import { readWorkspaceFile, writeWorkspaceFile } from '@aiotdebug/shared/node'
+import { loadMediaEnginePath } from './engine-path'
 import { loadDesktopPluginSnapshot } from './plugins'
 import { registerSessionHub } from './sessions'
 
@@ -55,6 +57,13 @@ function registerIpc(): void {
   })
 
   ipcMain.handle(IPC.pluginStatus, () => pluginSnapshot)
+  ipcMain.handle(IPC.openSourceNotices, () => {
+    const file = app.isPackaged
+      ? join(process.resourcesPath, 'notices', 'OPEN-SOURCE-NOTICES.txt')
+      : join(dirname(fileURLToPath(import.meta.url)), '../../build/notices/OPEN-SOURCE-NOTICES.txt')
+    if (!existsSync(file)) return '还没有生成开源声明。安装包里的 resources\\notices\\OPEN-SOURCE-NOTICES.txt 会包含这份说明。'
+    return readFileSync(file, 'utf8').replace(/^\uFEFF/, '')
+  })
   ipcMain.on(IPC.windowMinimize, () => mainWindow?.minimize())
   ipcMain.on(IPC.windowToggleMaximize, () => {
     if (!mainWindow) return
@@ -102,6 +111,7 @@ function createWindow(): void {
 }
 
 app.whenReady().then(() => {
+  loadMediaEnginePath()
   registerIpc()
   const sessions = registerSessionHub()
   app.on('before-quit', () => {

@@ -578,6 +578,26 @@ textarea {
   color: var(--ink);
 }
 
+.text-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--out);
+  font: inherit;
+  cursor: pointer;
+}
+
+.notices-body {
+  max-height: 60vh;
+  margin: 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-family: Consolas, 'Sarasa Mono SC', monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
 @keyframes ai-sweep {
   to {
     stroke-dashoffset: -178;

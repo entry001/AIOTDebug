@@ -1,0 +1,56 @@
+appId: dev.aiotdebug.workstation
+productName: AIOTDebug
+directories:
+  output: release
+  buildResources: build
+electronDist: ../../node_modules/electron/dist
+files:
+  - '!**/.vscode/*'
+  - '!src/**'
+  - '!scripts/**'
+  - '!resources/**'
+  - '!release/**'
+  - '!electron.vite.config.{js,ts,mjs,cjs}'
+  - '!electron-builder.yml'
+  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+  - '!build/**'
+  - '!**/pro/**'
+  - '!**/*.map'
+extraResources:
+  - from: resources/engine
+    to: engine
+    filter:
+      - '**/*'
+  - from: build/notices
+    to: notices
+    filter:
+      - '**/*'
+asar: true
+asarUnpack:
+  - '**/*.node'
+  - '**/node_modules/serialport/**'
+  - '**/node_modules/@serialport/**'
+# 串口绑定随包提供 NAPI 预编译文件，不需要本机 Python 再编译。
+npmRebuild: false
+publish: null
+win:
+  executableName: AIOTDebug
+  signAndEditExecutable: false
+  target:
+    - nsis
+    - dir
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  allowElevation: true
+  installerLanguages:
+    - zh_CN
+    - en_US
+  language: 2052
+  shortcutName: AIOT 调试工作站
+  uninstallDisplayName: AIOT 调试工作站
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  license: build/notices/OPEN-SOURCE-NOTICES.txt
+  artifactName: AIOTDebug-Setup-${version}.${ext}

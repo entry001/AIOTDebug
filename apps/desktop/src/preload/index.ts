@@ -23,6 +23,7 @@ const desktop: DesktopBridge = {
   toggleMaximizeWindow: () => ipcRenderer.send(IPC.windowToggleMaximize),
   closeWindow: () => ipcRenderer.send(IPC.windowClose),
   isWindowMaximized: () => ipcRenderer.invoke(IPC.windowIsMaximized),
+  getOpenSourceNotices: () => ipcRenderer.invoke(IPC.openSourceNotices),
   onWindowMaximized: (listener) => {
     const channel = (_event: unknown, maximized: boolean): void => listener(maximized)
     ipcRenderer.on(IPC.windowMaximized, channel)

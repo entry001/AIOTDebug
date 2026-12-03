@@ -187,6 +187,7 @@ export interface DesktopBridge {
   closeWindow(): void
   isWindowMaximized(): Promise<boolean>
   onWindowMaximized(listener: (maximized: boolean) => void): () => void
+  getOpenSourceNotices(): Promise<string>
 }
 
 export const IPC = {
@@ -203,5 +204,6 @@ export const IPC = {
   windowToggleMaximize: 'window:toggle-maximize',
   windowClose: 'window:close',
   windowIsMaximized: 'window:is-maximized',
-  windowMaximized: 'window:maximized'
+  windowMaximized: 'window:maximized',
+  openSourceNotices: 'notices:open-source'
 } as const

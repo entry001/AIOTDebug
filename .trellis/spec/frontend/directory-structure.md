@@ -18,6 +18,17 @@ packages/plugin-api/  插件宿主和空插件
 
 会话字段是 `id`、`title`、`kind`，字节会话还可以有可选 `connection`。媒体协议仍然只是占位标签。重新打开工程后保留连接参数，不自动重连。
 
+## 打包
+
+在仓库根目录执行 `npm run pack`。脚本先构建桌面端，再编译 `native/media-engine` 并连同 FFmpeg 运行库放进 `apps/desktop/resources/engine/`，然后用 electron-builder 打出 Windows 目录包和 NSIS 安装程序。
+
+- 目录包：`apps/desktop/release/win-unpacked/AIOTDebug.exe`
+- 安装程序：`apps/desktop/release/AIOTDebug-Setup-<version>.exe`
+- 引擎目录是 `resources/engine`。打包时用本机的 Visual Studio 2022（v141）编译 `native/media-engine`，并下载 BtbN 的 Windows x64 LGPL 共享库，拒绝带 `--enable-gpl` 或 `--enable-nonfree` 的构建。`media-engine.exe` 和这些 DLL 放在同一目录。
+- 开源声明写到 `resources/notices/OPEN-SOURCE-NOTICES.txt`，许可证原文在 `resources/notices/licenses`。安装程序会先展示这份声明。界面右侧「开源组件」可以打开同一份文本。
+- 安装后的引擎路径是 `resources/engine/media-engine.exe`。主进程先读 `AIOTDEBUG_ENGINE`，再读用户数据目录里的 `engine-path.json`（字段 `executable`），最后才用包内路径。
+- 不要把 `pro/` 打进安装包。界面库已经由渲染进程打包，保持在 devDependencies，避免安装包再带一份源码。
+
 ## 界面状态
 
 `useWorkspace` 保存当前 `WorkspaceFile`、新建会话所用的协议、插件快照和状态文字。分隔条宽度限制在 220 到 480。重命名以输入框当前文字为准，空标题显示为「未命名会话」。
