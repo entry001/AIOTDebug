@@ -22,7 +22,9 @@
 
 ## 3. Contracts
 
-工程文件版本固定为 `1`。会话字段是 `id`、`title`、`kind`，字节会话可以另有可选的 `connection`。`connection` 只保留 `host`、`port`、`localPort`、`path`、`baudRate`、`rts`、`url`、`topic`、`clientId`、`role`、`encoding`。没有这些字段时不要写出 `connection`。`kind` 必须属于 `SESSION_KINDS`。布局的 `activeSessionId` 要么是 `null`，要么指向现有会话。连接参数会保留到下次打开，这一阶段不自动重连。
+工程文件版本固定为 `1`。会话字段是 `id`、`title`、`kind`，字节会话、RTSP/RTMP、ONVIF 和 WebRTC 可以另有可选的 `connection`。`connection` 只保留 `host`、`port`、`localPort`、`path`、`baudRate`、`rts`、`url`、`topic`、`clientId`、`role`、`encoding`、`transport`、`allowBFrames`、`signaling`。`transport` 只能是 `tcp` 或 `udp`。`allowBFrames` 只能是布尔值。`signaling` 只能是 `whip`、`whep` 或 `manual`。手动 SDP 文本不进工程。没有这些字段时不要写出 `connection`。`kind` 必须属于 `SESSION_KINDS`。布局的 `activeSessionId` 要么是 `null`，要么指向现有会话。连接参数会保留到下次打开，不自动重连，也不自动播放。
+
+`session:state` 在已连接的 RTSP/RTMP 会话上可以带 `mediaPort`，这是 `127.0.0.1` 上的引擎端口。它不写入工程文件。主进程不转发 Annex-B。
 
 插件通过包名 `@aiotdebug/pro` 解析。桌面端不得出现指向 `pro/` 目录的 import。解析失败时注册空插件，快照里的 License 和报告导出都是「未安装」。
 

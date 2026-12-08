@@ -10,6 +10,7 @@
     "build": "electron-vite build",
     "preview": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "verify:ui": "node scripts/cdp-verify.mjs",
     "pack": "npm run build && node scripts/stage-engine.mjs && node scripts/build-engine.mjs && node scripts/write-notices.mjs && node scripts/pack-win.mjs && node scripts/verify-package.mjs"
   },
   "dependencies": {

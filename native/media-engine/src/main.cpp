@@ -1,5 +1,6 @@
 ﻿// media-engine：一路 RTSP/RTMP 一个进程。stdout 只写一行
 //   ready 127.0.0.1:<port>
+// 启动参数：--url、--transport tcp|udp，可选 --b-frames。
 // 之后只走本机 WebSocket。
 //
 // 文本帧是 JSON，kind 为 signal、stats、codec、error、decoder。
@@ -278,11 +279,19 @@ static const char* arg_value(int argc, char** argv, const char* name) {
   return nullptr;
 }
 
+static bool has_flag(int argc, char** argv, const char* name) {
+  for (int i = 1; i < argc; ++i) {
+    if (std::strcmp(argv[i], name) == 0) return true;
+  }
+  return false;
+}
+
 int main(int argc, char** argv) {
   const char* url = arg_value(argc, argv, "--url");
   const char* transport = arg_value(argc, argv, "--transport");
+  const bool allow_bframes = has_flag(argc, argv, "--b-frames");
   if (!url || !url[0]) {
-    std::fprintf(stderr, "用法：media-engine --url <rtsp或rtmp地址> [--transport tcp|udp]\n");
+    std::fprintf(stderr, "用法：media-engine --url <rtsp或rtmp地址> [--transport tcp|udp] [--b-frames]\n");
     return 2;
   }
   if (!transport || !transport[0]) transport = "tcp";
@@ -294,11 +303,12 @@ int main(int argc, char** argv) {
   AVDictionary* opts = nullptr;
   av_dict_set(&opts, "rtsp_transport", transport, 0);
   av_dict_set(&opts, "fflags", "nobuffer", 0);
-  av_dict_set(&opts, "flags", "low_delay", 0);
+  // 默认低延迟。--b-frames 时保留重排，不设置 low_delay 和 reorder_queue_size=0。
+  if (!allow_bframes) av_dict_set(&opts, "flags", "low_delay", 0);
   av_dict_set(&opts, "probesize", "32768", 0);
   av_dict_set(&opts, "analyzeduration", "500000", 0);
   av_dict_set(&opts, "max_delay", "0", 0);
-  av_dict_set(&opts, "reorder_queue_size", "0", 0);
+  if (!allow_bframes) av_dict_set(&opts, "reorder_queue_size", "0", 0);
   av_dict_set(&opts, "rw_timeout", "8000000", 0);
   int err = avformat_open_input(&fmt, url, nullptr, &opts);
   av_dict_free(&opts);

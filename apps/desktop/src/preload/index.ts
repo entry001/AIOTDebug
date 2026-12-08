@@ -24,6 +24,10 @@ const desktop: DesktopBridge = {
   closeWindow: () => ipcRenderer.send(IPC.windowClose),
   isWindowMaximized: () => ipcRenderer.invoke(IPC.windowIsMaximized),
   getOpenSourceNotices: () => ipcRenderer.invoke(IPC.openSourceNotices),
+  discoverOnvif: () => ipcRenderer.invoke(IPC.onvifDiscover),
+  readOnvifDevice: (xaddr) => ipcRenderer.invoke(IPC.onvifDevice, xaddr),
+  readOnvifStream: (input) => ipcRenderer.invoke(IPC.onvifStream, input),
+  requestOnvifKeyFrame: (input) => ipcRenderer.invoke(IPC.onvifKeyFrame, input),
   onWindowMaximized: (listener) => {
     const channel = (_event: unknown, maximized: boolean): void => listener(maximized)
     ipcRenderer.on(IPC.windowMaximized, channel)

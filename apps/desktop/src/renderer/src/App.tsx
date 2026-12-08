@@ -1,8 +1,11 @@
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { useEffect, useState } from 'react'
 import { Button, Dialog, Empty, Input, Select, Tabs } from 'tdesign-react'
-import { isByteKind } from '@aiotdebug/shared'
+import { isByteKind, isMediaKind } from '@aiotdebug/shared'
 import { ByteBench } from './byte-bench'
+import { MediaBench } from './media-bench'
+import { OnvifBench } from './onvif-bench'
+import { WebrtcBench } from './webrtc-bench'
 import { AI_ENTRIES, SESSION_KIND_LABEL, SESSION_KIND_OPTIONS } from './labels'
 import { Logo, ScopeBackdrop } from './mark'
 import { useWorkspace } from './store'
@@ -78,7 +81,7 @@ export function App() {
           <Button theme="primary" block onClick={workspace.createSession}>
             新建会话
           </Button>
-          <p className="hint">串口、TCP、UDP、WebSocket 和 MQTT 可以收发。媒体协议仍是占位。连接参数会写入工程，重新打开后不会自动重连。</p>
+          <p className="hint">串口、TCP、UDP、WebSocket 和 MQTT 可以收发。RTSP、RTMP 和 WebRTC 可以播放。ONVIF 扫描后把地址写入 RTSP 会话。连接参数会写入工程，重新打开后不会自动重连。</p>
         </section>
         <div role="separator" aria-orientation="vertical" aria-label="调整连接中心宽度" className="splitter" onPointerDown={(event) => startResize('left', event)} />
         <main className="pane pane-main">
@@ -99,6 +102,12 @@ export function App() {
             {active ? (
               isByteKind(active.kind) ? (
                 <ByteBench workspace={workspace} />
+              ) : isMediaKind(active.kind) ? (
+                <MediaBench key={active.id} workspace={workspace} />
+              ) : active.kind === 'onvif' ? (
+                <OnvifBench key={active.id} workspace={workspace} />
+              ) : active.kind === 'webrtc' ? (
+                <WebrtcBench key={active.id} workspace={workspace} />
               ) : (
                 <>
                   <label className="inline-field">

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<e:Envelope xmlns:e="http://www.w3.org/2003/05/soap-envelope" xmlns:w="http://schemas.xmlsoap.org/ws/2004/08/addressing" xmlns:d="http://schemas.xmlsoap.org/ws/2005/04/discovery">
+  <e:Body>
+    <d:ProbeMatches>
+      <d:ProbeMatch>
+        <w:EndpointReference>
+          <w:Address>urn:uuid:7f8a1c2e-4b55-4d0a-9c1e-0a0b0c0d0e0f</w:Address>
+        </w:EndpointReference>
+        <d:Types>dn:NetworkVideoTransmitter</d:Types>
+        <d:Scopes>onvif://www.onvif.org/name/Lobby%20Cam onvif://www.onvif.org/hardware/AIOT-CAM onvif://www.onvif.org/Profile/Streaming</d:Scopes>
+        <d:XAddrs>http://192.168.1.64/onvif/device_service http://192.168.1.64/onvif/device_service</d:XAddrs>
+        <d:MetadataVersion>1</d:MetadataVersion>
+      </d:ProbeMatch>
+      <d:ProbeMatch>
+        <d:Scopes>onvif://www.onvif.org/name/NoAddress</d:Scopes>
+      </d:ProbeMatch>
+    </d:ProbeMatches>
+  </e:Body>
+</e:Envelope>

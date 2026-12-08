@@ -6,6 +6,7 @@ import { IPC, toWorkspaceFile, type OpenWorkspaceResult, type SaveWorkspaceResul
 import { readWorkspaceFile, writeWorkspaceFile } from '@aiotdebug/shared/node'
 import { loadMediaEnginePath } from './engine-path'
 import { loadDesktopPluginSnapshot } from './plugins'
+import { registerOnvif } from './onvif'
 import { registerSessionHub } from './sessions'
 
 const pluginSnapshot = loadDesktopPluginSnapshot()
@@ -113,9 +114,14 @@ function createWindow(): void {
 app.whenReady().then(() => {
   loadMediaEnginePath()
   registerIpc()
+  registerOnvif()
   const sessions = registerSessionHub()
-  app.on('before-quit', () => {
-    void sessions.closeAll()
+  let enginesStopped = false
+  app.on('before-quit', (event) => {
+    if (enginesStopped) return
+    event.preventDefault()
+    enginesStopped = true
+    void sessions.closeAll().finally(() => app.quit())
   })
   createWindow()
   app.on('activate', () => {

@@ -4,6 +4,7 @@ out/
 apps/desktop/release/
 apps/desktop/resources/engine/
 apps/desktop/build/
+apps/desktop/test-results/
 apps/desktop/third_party/ffmpeg/
 native/media-engine/build/
 *.log

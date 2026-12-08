@@ -8,8 +8,12 @@ const sharedNodeEntry = resolve('../../packages/shared/src/node.ts')
 const pluginApiEntry = resolve('../../packages/plugin-api/src/index.ts')
 const protocolEntry = resolve('../../packages/protocol/src/index.ts')
 const protocolViewEntry = resolve('../../packages/protocol/src/view.ts')
+const protocolOnvifEntry = resolve('../../packages/protocol/src/onvif.ts')
+const protocolWebrtcEntry = resolve('../../packages/protocol/src/webrtc.ts')
 
 const workspaceAlias = [
+  { find: '@aiotdebug/protocol/onvif', replacement: protocolOnvifEntry },
+  { find: '@aiotdebug/protocol/webrtc', replacement: protocolWebrtcEntry },
   { find: '@aiotdebug/protocol/view', replacement: protocolViewEntry },
   { find: '@aiotdebug/protocol', replacement: protocolEntry },
   { find: '@aiotdebug/shared/node', replacement: sharedNodeEntry },

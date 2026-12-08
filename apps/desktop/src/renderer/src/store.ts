@@ -3,6 +3,7 @@ import {
   createEmptyWorkspace,
   defaultConnection,
   isByteKind,
+  isMediaKind,
   type ByteEncoding,
   type ByteRecordView,
   type ByteSelection,
@@ -10,14 +11,33 @@ import {
   type Session,
   type SessionConnection,
   type SessionKind,
+  type WebrtcStatsSnapshot,
   type WorkspaceFile
 } from '@aiotdebug/shared'
 import { SESSION_KIND_LABEL } from './labels'
+import {
+  mediaPlayerSessionIds,
+  setMediaPlaybackSink,
+  startMediaPlayer,
+  stopAllMediaPlayers,
+  stopMediaPlayer,
+  type MediaNoteKind,
+  type MediaPlaybackSink,
+  type MediaStatsView
+} from './media-playback'
+import { setWebrtcSink, stopAllWebrtc, stopWebrtcPlayback, webrtcSessionIds, type WebrtcSink } from './webrtc-playback'
 import { setByteSelection } from './selection'
 
 const NOT_INSTALLED: PluginSnapshot = {
   licenseLabel: '未安装',
   exporterLabel: '未安装'
+}
+
+export interface MediaNote {
+  id: number
+  at: number
+  kind: MediaNoteKind
+  text: string
 }
 
 export interface SessionRuntime {
@@ -27,10 +47,40 @@ export interface SessionRuntime {
   droppedRecords: number
   records: ByteRecordView[]
   remotes: string[]
+  mediaPort?: number
+  mediaNotes: MediaNote[]
+  mediaNoteSeq: number
+  mediaStats: MediaStatsView | null
+  awaitingKeyframe: boolean
+  mediaFailure: string | null
+  webrtcStats: WebrtcStatsSnapshot | null
 }
 
 function emptyRuntime(): SessionRuntime {
-  return { status: '未连接', totalBytes: 0, connected: false, droppedRecords: 0, records: [], remotes: [] }
+  return {
+    status: '未连接',
+    totalBytes: 0,
+    connected: false,
+    droppedRecords: 0,
+    records: [],
+    remotes: [],
+    mediaNotes: [],
+    mediaNoteSeq: 0,
+    mediaStats: null,
+    awaitingKeyframe: true,
+    mediaFailure: null,
+    webrtcStats: null
+  }
+}
+
+function appendMediaNote(runtime: SessionRuntime, kind: MediaNoteKind, text: string): SessionRuntime {
+  const note: MediaNote = { id: runtime.mediaNoteSeq + 1, at: Date.now(), kind, text }
+  const notes = [...runtime.mediaNotes, note]
+  return {
+    ...runtime,
+    mediaNoteSeq: note.id,
+    mediaNotes: notes.length > 200 ? notes.slice(notes.length - 200) : notes
+  }
 }
 
 function clampWidth(width: number): number {
@@ -58,6 +108,65 @@ export function useWorkspace() {
   const [runtimes, setRuntimes] = useState<Record<string, SessionRuntime>>({})
   const [selection, setSelection] = useState<ByteSelection | null>(null)
   const connectAttempts = useRef<Record<string, number>>({})
+  const seenMediaStatus = useRef<Record<string, string>>({})
+  const playbackSink = useRef<MediaPlaybackSink>({
+    note: () => {},
+    stats: () => {},
+    timing: () => {},
+    awaiting: () => {},
+    failure: () => {}
+  })
+  const webrtcSink = useRef<WebrtcSink>({
+    status: () => {},
+    stats: () => {}
+  })
+
+  function patchRuntime(sessionId: string, patch: (runtime: SessionRuntime) => SessionRuntime): void {
+    setRuntimes((current) => {
+      const previous = current[sessionId]
+      if (!previous) return current
+      return { ...current, [sessionId]: patch(previous) }
+    })
+  }
+
+  function writeRuntime(sessionId: string, patch: (runtime: SessionRuntime) => SessionRuntime): void {
+    setRuntimes((current) => {
+      const previous = current[sessionId] ?? emptyRuntime()
+      return { ...current, [sessionId]: patch(previous) }
+    })
+  }
+
+  playbackSink.current = {
+    note(sessionId, kind, text) {
+      patchRuntime(sessionId, (runtime) => appendMediaNote(runtime, kind, text))
+    },
+    stats(sessionId, stats) {
+      patchRuntime(sessionId, (runtime) => ({ ...runtime, mediaStats: stats }))
+    },
+    timing(sessionId, pts, dts) {
+      patchRuntime(sessionId, (runtime) => ({
+        ...runtime,
+        mediaStats: {
+          fps: runtime.mediaStats?.fps ?? null,
+          bitrate: runtime.mediaStats?.bitrate ?? null,
+          gopSize: runtime.mediaStats?.gopSize ?? null,
+          keyframeIntervalMs: runtime.mediaStats?.keyframeIntervalMs ?? null,
+          pts,
+          dts
+        }
+      }))
+    },
+    awaiting(sessionId, waiting) {
+      patchRuntime(sessionId, (runtime) => ({ ...runtime, awaitingKeyframe: waiting }))
+    },
+    failure(sessionId, message) {
+      patchRuntime(sessionId, (runtime) => {
+        if (!message) return { ...runtime, mediaFailure: null }
+        if (runtime.mediaFailure === message) return runtime
+        return appendMediaNote({ ...runtime, mediaFailure: message }, 'error', message)
+      })
+    }
+  }
 
   function bumpConnect(sessionId: string): number {
     const next = (connectAttempts.current[sessionId] ?? 0) + 1
@@ -116,7 +225,8 @@ export function useWorkspace() {
             ...previous,
             status: state.status,
             totalBytes: state.totalBytes,
-            connected: state.connected
+            connected: state.connected,
+            mediaPort: state.connected ? (state.mediaPort ?? previous.mediaPort) : undefined
           }
         }
       })
@@ -126,6 +236,67 @@ export function useWorkspace() {
       offState()
     }
   }, [])
+
+  const mediaLinkKey = file.sessions
+    .map((session) => {
+      const runtime = runtimes[session.id]
+      return `${session.id}:${session.kind}:${runtime?.connected ? 1 : 0}:${runtime?.mediaPort ?? ''}`
+    })
+    .join('|')
+  const mediaStatusKey = file.sessions
+    .filter((session) => isMediaKind(session.kind))
+    .map((session) => `${session.id}:${runtimes[session.id]?.status ?? ''}`)
+    .join('|')
+
+  webrtcSink.current = {
+    status(sessionId, status, connected) {
+      writeRuntime(sessionId, (runtime) => ({ ...runtime, status, connected }))
+    },
+    stats(sessionId, stats) {
+      writeRuntime(sessionId, (runtime) => ({ ...runtime, webrtcStats: stats }))
+    }
+  }
+
+  useEffect(() => {
+    setMediaPlaybackSink({
+      note: (sessionId, kind, text) => playbackSink.current.note(sessionId, kind, text),
+      stats: (sessionId, stats) => playbackSink.current.stats(sessionId, stats),
+      timing: (sessionId, pts, dts) => playbackSink.current.timing(sessionId, pts, dts),
+      awaiting: (sessionId, waiting) => playbackSink.current.awaiting(sessionId, waiting),
+      failure: (sessionId, message) => playbackSink.current.failure(sessionId, message)
+    })
+    setWebrtcSink({
+      status: (sessionId, status, connected) => webrtcSink.current.status(sessionId, status, connected),
+      stats: (sessionId, stats) => webrtcSink.current.stats(sessionId, stats)
+    })
+  }, [])
+
+  useEffect(() => {
+    const ids = new Set(file.sessions.map((session) => session.id))
+    for (const sessionId of mediaPlayerSessionIds()) {
+      if (!ids.has(sessionId)) stopMediaPlayer(sessionId, false)
+    }
+    for (const sessionId of webrtcSessionIds()) {
+      if (!ids.has(sessionId)) stopWebrtcPlayback(sessionId)
+    }
+    for (const session of file.sessions) {
+      if (!isMediaKind(session.kind)) continue
+      const runtime = runtimes[session.id]
+      if (runtime?.connected && runtime.mediaPort) startMediaPlayer(session.id, runtime.mediaPort, session.connection?.allowBFrames === true)
+      else stopMediaPlayer(session.id, true)
+    }
+  }, [mediaLinkKey])
+
+  useEffect(() => {
+    for (const session of file.sessions) {
+      if (!isMediaKind(session.kind)) continue
+      const status = runtimes[session.id]?.status ?? '未连接'
+      if (seenMediaStatus.current[session.id] === status) continue
+      seenMediaStatus.current[session.id] = status
+      if (status === '未连接' || status === '正在连接' || status === '已连接' || status === '已断开') continue
+      patchRuntime(session.id, (runtime) => appendMediaNote(runtime, 'error', status))
+    }
+  }, [mediaStatusKey])
 
   const active = file.sessions.find((session) => session.id === file.layout.activeSessionId) ?? null
   const activeRuntime = active ? (runtimes[active.id] ?? emptyRuntime()) : emptyRuntime()
@@ -146,7 +317,7 @@ export function useWorkspace() {
         layout: { ...current.layout, activeSessionId: session.id }
       }
     })
-    setStatus(isByteKind(kind) ? '已新建会话' : '已新建占位会话')
+    setStatus('已新建会话')
   }
 
   function activate(id: string): void {
@@ -165,6 +336,9 @@ export function useWorkspace() {
 
   function closeSession(id: string): void {
     bumpConnect(id)
+    stopMediaPlayer(id, false)
+    stopWebrtcPlayback(id)
+    delete seenMediaStatus.current[id]
     void window.desktop.closeSession(id, true)
     setRuntimes((current) => {
       const next = { ...current }
@@ -246,8 +420,11 @@ export function useWorkspace() {
   async function open(): Promise<void> {
     const result = await window.desktop.openWorkspace()
     if (result.ok && result.file) {
+      stopAllMediaPlayers()
+      stopAllWebrtc()
       await Promise.all(file.sessions.map((session) => window.desktop.closeSession(session.id, true)))
       connectAttempts.current = {}
+      seenMediaStatus.current = {}
       setRuntimes({})
       setSelection(null)
       setByteSelection(null)
@@ -260,38 +437,104 @@ export function useWorkspace() {
 
   async function connect(): Promise<void> {
     if (!active) return
-    if (!isByteKind(active.kind)) {
-      setRuntimes((current) => ({
-        ...current,
-        [active.id]: { ...(current[active.id] ?? emptyRuntime()), status: '当前协议尚未接入', connected: false }
-      }))
-      return
-    }
-    const connection = active.connection ?? defaultConnection(active.kind) ?? {}
+    const sessionKind = active.kind
     const sessionId = active.id
+    if (!isByteKind(sessionKind) && !isMediaKind(sessionKind)) return
+    const connection = active.connection ?? defaultConnection(sessionKind) ?? {}
     const attempt = bumpConnect(sessionId)
-    setRuntimes((current) => ({
-      ...current,
-      [sessionId]: { ...(current[sessionId] ?? emptyRuntime()), status: '正在连接', connected: false }
-    }))
-    const result = await window.desktop.openSession({ sessionId, kind: active.kind, connection })
+    setRuntimes((current) => {
+      const previous = current[sessionId] ?? emptyRuntime()
+      return {
+        ...current,
+        [sessionId]: {
+          ...previous,
+          status: '正在连接',
+          connected: false,
+          ...(isMediaKind(sessionKind) ? { mediaPort: undefined, mediaStats: null, mediaFailure: null, awaitingKeyframe: true } : {})
+        }
+      }
+    })
+    const result = await window.desktop.openSession({ sessionId, kind: sessionKind, connection })
     if (connectAttempts.current[sessionId] !== attempt) return
     if (!result.ok) {
       setRuntimes((current) => ({
         ...current,
-        [sessionId]: { ...(current[sessionId] ?? emptyRuntime()), status: result.message ?? '连接失败', connected: false }
+        [sessionId]: {
+          ...(current[sessionId] ?? emptyRuntime()),
+          status: result.message ?? '连接失败',
+          connected: false,
+          mediaPort: undefined
+        }
       }))
+      return
     }
+    if (!isMediaKind(sessionKind)) return
+    if (!result.port) {
+      setRuntimes((current) => ({
+        ...current,
+        [sessionId]: {
+          ...(current[sessionId] ?? emptyRuntime()),
+          status: '媒体引擎没有返回端口',
+          connected: false,
+          mediaPort: undefined
+        }
+      }))
+      return
+    }
+    setRuntimes((current) => {
+      const previous = current[sessionId] ?? emptyRuntime()
+      if (!previous.connected && previous.status !== '正在连接' && previous.status !== '未连接' && previous.status !== '已断开') return current
+      return {
+        ...current,
+        [sessionId]: {
+          ...previous,
+          connected: true,
+          mediaPort: result.port,
+          status: previous.status === '正在连接' || previous.status === '未连接' ? '已连接' : previous.status
+        }
+      }
+    })
+  }
+
+  function setSessionStatus(sessionId: string, status: string, connected?: boolean): void {
+    writeRuntime(sessionId, (runtime) => ({
+      ...runtime,
+      status,
+      connected: connected ?? runtime.connected
+    }))
+  }
+
+  function adoptRtspStream(rtspUrl: string): { title: string; playing: boolean } {
+    const existing =
+      file.sessions.find((session) => session.kind === 'rtsp' && runtimes[session.id]?.connected !== true) ??
+      file.sessions.find((session) => session.kind === 'rtsp')
+    if (existing) {
+      updateConnection(existing.id, { url: rtspUrl })
+      return { title: existing.title.trim() || '未命名会话', playing: runtimes[existing.id]?.connected === true }
+    }
+    const count = file.sessions.filter((session) => session.kind === 'rtsp').length + 1
+    const title = `RTSP ${count}`
+    const id = crypto.randomUUID()
+    const connection = { ...(defaultConnection('rtsp') ?? {}), url: rtspUrl }
+    const session: Session = { id, title, kind: 'rtsp', connection }
+    setFile((current) => ({ ...current, sessions: [...current.sessions, session] }))
+    return { title, playing: false }
   }
 
   async function disconnect(): Promise<void> {
     if (!active) return
     const sessionId = active.id
+    if (active.kind === 'webrtc') {
+      stopWebrtcPlayback(sessionId)
+      writeRuntime(sessionId, (runtime) => ({ ...runtime, status: '已断开', connected: false, webrtcStats: null }))
+      return
+    }
     bumpConnect(sessionId)
+    stopMediaPlayer(sessionId, true)
     await window.desktop.closeSession(sessionId, false)
     setRuntimes((current) => ({
       ...current,
-      [sessionId]: { ...(current[sessionId] ?? emptyRuntime()), status: '已断开', connected: false }
+      [sessionId]: { ...(current[sessionId] ?? emptyRuntime()), status: '已断开', connected: false, mediaPort: undefined }
     }))
   }
 
@@ -326,7 +569,9 @@ export function useWorkspace() {
     open,
     connect,
     disconnect,
-    sendBytes
+    sendBytes,
+    setSessionStatus,
+    adoptRtspStream
   }
 }
 

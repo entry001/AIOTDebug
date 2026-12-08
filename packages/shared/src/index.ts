@@ -1,8 +1,11 @@
 export {
   BYTE_ENCODINGS,
   IPC,
+  MEDIA_TRANSPORTS,
   SESSION_KINDS,
+  WEBRTC_SIGNALINGS,
   isByteKind,
+  isMediaKind,
   type ByteDirection,
   type ByteEncoding,
   type ByteRecordView,
@@ -10,6 +13,9 @@ export {
   type DesktopBridge,
   type ExporterSlot,
   type LicenseState,
+  type MediaTransport,
+  type WebrtcSignaling,
+  type WebrtcStatsSnapshot,
   type OpenWorkspaceResult,
   type Plugin,
   type PluginSnapshot,
@@ -28,6 +34,26 @@ export {
   type WorkspaceLayout,
   type WorkspaceModel
 } from './types'
+export type {
+  OnvifActionResult,
+  OnvifDevice,
+  OnvifDeviceInfo,
+  OnvifDeviceResult,
+  OnvifDiscoveryResult,
+  OnvifProfile,
+  OnvifStreamResult
+} from './onvif'
+export {
+  MAX_MEDIA_SESSIONS,
+  MEDIA_FRAME_HEADER_BYTES,
+  MEDIA_FRAME_MAGIC,
+  MEDIA_NO_TIMESTAMP,
+  admitMediaPlayback,
+  parseMediaFrame,
+  parseReadyLine,
+  type MediaFrame,
+  type MediaFrameHeader
+} from './media'
 export {
   WORKSPACE_VERSION,
   assertNoSecretFields,

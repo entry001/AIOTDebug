@@ -1,10 +1,13 @@
 import {
   BYTE_ENCODINGS,
   SESSION_KINDS,
+  WEBRTC_SIGNALINGS,
   type ByteEncoding,
+  type MediaTransport,
   type Session,
   type SessionConnection,
   type SessionKind,
+  type WebrtcSignaling,
   type WorkspaceFile,
   type WorkspaceLayout,
   type WorkspaceModel
@@ -123,7 +126,25 @@ function parseConnection(input: unknown): SessionConnection {
     connection.role = input.role
   }
   if ('encoding' in input) connection.encoding = readEncoding(input.encoding)
+  if ('transport' in input) connection.transport = readTransport(input.transport)
+  if ('allowBFrames' in input) {
+    if (typeof input.allowBFrames !== 'boolean') throw new Error('B 帧开关无效')
+    connection.allowBFrames = input.allowBFrames
+  }
+  if ('signaling' in input) connection.signaling = readSignaling(input.signaling)
   return connection
+}
+
+function readSignaling(value: unknown): WebrtcSignaling {
+  if (typeof value !== 'string' || !(WEBRTC_SIGNALINGS as readonly string[]).includes(value)) {
+    throw new Error('信令方式无效')
+  }
+  return value as WebrtcSignaling
+}
+
+function readTransport(value: unknown): MediaTransport {
+  if (value !== 'tcp' && value !== 'udp') throw new Error('传输模式无效')
+  return value
 }
 
 /** 读取连接参数。未提供时返回空对象，密钥字段会先被拒绝。 */
@@ -149,6 +170,14 @@ export function defaultConnection(kind: SessionKind): SessionConnection | undefi
       return { host: '127.0.0.1', port: 9000, encoding: 'hex' }
     case 'mqtt':
       return { url: 'mqtt://127.0.0.1:1883', topic: 'aiot/bytes', clientId: '', encoding: 'hex' }
+    case 'rtsp':
+      return { url: 'rtsp://127.0.0.1:8554/live', transport: 'tcp', allowBFrames: false }
+    case 'rtmp':
+      return { url: 'rtmp://127.0.0.1:1935/live', transport: 'tcp', allowBFrames: false }
+    case 'webrtc':
+      return { url: '', signaling: 'whep' }
+    case 'onvif':
+      return { url: '' }
     default:
       return undefined
   }

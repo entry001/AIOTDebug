@@ -321,7 +321,8 @@ textarea {
   min-width: 88px;
 }
 
-.conn-grid .field-grow {
+.conn-grid .field-grow,
+.stage-band > .field-grow {
   max-width: none;
   flex: 1 1 220px;
 }
@@ -596,6 +597,190 @@ textarea {
   font-size: 12px;
   line-height: 1.5;
   color: var(--ink);
+}
+
+.media-view,
+.media-data {
+  min-height: 0;
+  flex: 1;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.media-view[hidden],
+.media-data[hidden] {
+  display: none;
+}
+
+.media-view {
+  position: relative;
+  background: #000;
+  min-height: 220px;
+}
+
+.media-view canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+
+.media-overlay {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.media-overlay span {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.62);
+  color: #f5fbff;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.media-wait {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  color: #f5fbff;
+  background: rgba(0, 0, 0, 0.38);
+  font-size: 14px;
+  line-height: 1.6;
+  pointer-events: none;
+}
+
+.media-data {
+  overflow: auto;
+  background: color-mix(in srgb, var(--panel-solid) 92%, var(--chassis));
+}
+
+.media-note {
+  display: grid;
+  grid-template-columns: 72px 40px minmax(0, 1fr);
+  gap: 8px;
+  padding: 4px 10px;
+  color: var(--ink);
+  font-family: Consolas, 'Cascadia Mono', 'Sarasa Mono SC', monospace;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.media-note span:nth-child(2) {
+  color: var(--muted);
+}
+
+.media-view video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+
+.choice-columns {
+  min-height: 0;
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.choice-list {
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.choice-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.choice-row small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.choice-row.is-selected {
+  border-color: var(--out);
+}
+
+.device-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0;
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.device-meta div {
+  display: flex;
+  gap: 6px;
+}
+
+.device-meta dt,
+.device-meta dd {
+  margin: 0;
+}
+
+.device-meta dt {
+  color: var(--muted);
+}
+
+.sdp-grid {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.sdp-input {
+  width: 100%;
+  min-height: 120px;
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+  background: color-mix(in srgb, var(--panel-solid) 92%, var(--chassis));
+  color: var(--ink);
+  font-family: Consolas, 'Cascadia Mono', 'Sarasa Mono SC', monospace;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.media-note.is-error {
+  color: #9d2c2c;
+}
+
+:root[theme-mode='dark'] .media-note.is-error {
+  color: #ffb0a8;
 }
 
 @keyframes ai-sweep {

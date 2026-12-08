@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope" xmlns:tds="http://www.onvif.org/ver10/device/wsdl">
+  <s:Body>
+    <tds:GetDeviceInformationResponse>
+      <tds:Manufacturer>AIOT</tds:Manufacturer>
+      <tds:Model>AIOT-CAM</tds:Model>
+      <tds:FirmwareVersion>1.0.3</tds:FirmwareVersion>
+      <tds:SerialNumber>SN-10001</tds:SerialNumber>
+      <tds:HardwareId>88</tds:HardwareId>
+    </tds:GetDeviceInformationResponse>
+  </s:Body>
+</s:Envelope>

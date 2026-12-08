@@ -15,6 +15,7 @@ This directory contains guidelines for frontend development. Fill in each file w
 | Guide | Description | Status |
 |-------|-------------|--------|
 | [Directory Structure](./directory-structure.md) | Electron 三栏、主进程和渲染进程的位置 | 已按桌面壳落地 |
+| [UI Paths](./ui-paths.md) | 各功能的操作路径、界面锚点和代码入口 | 已按当前界面落地 |
 | [Workspace Contract](./workspace-contract.md) | 工程文件、密钥拒绝和插件快照 | 已按桌面壳落地 |
 | [Component Guidelines](./component-guidelines.md) | Component patterns, props, composition | To fill |
 | [Hook Guidelines](./hook-guidelines.md) | Custom hooks, data fetching patterns | To fill |

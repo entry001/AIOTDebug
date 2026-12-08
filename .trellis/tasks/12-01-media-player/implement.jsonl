@@ -4,3 +4,4 @@
 {"file": ".trellis/spec/guides/code-reuse-thinking-guide.md", "reason": "避免重复实现会话、播放和模型调用"}
 {"file": ".trellis/spec/frontend/workspace-contract.md", "reason": "工程文件白名单、密钥拒绝和插件快照"}
 {"file": ".trellis/spec/frontend/directory-structure.md", "reason": "桌面端主进程、渲染进程和包的位置"}
+{"file": ".trellis/spec/frontend/ui-paths.md", "reason": "界面入口、协议占位和播放器要改的路径"}

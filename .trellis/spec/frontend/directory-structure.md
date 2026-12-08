@@ -1,6 +1,6 @@
 # 前端目录
 
-当前桌面端是 Electron 三栏壳。界面状态放在渲染进程，工程文件和插件解析放在主进程。
+当前桌面端是 Electron 三栏壳。界面状态放在渲染进程，工程文件和插件解析放在主进程。各功能从哪里点进去、对应哪段代码，见 [界面操作路径](./ui-paths.md)。
 
 ## 目录
 
@@ -16,7 +16,7 @@ packages/plugin-api/  插件宿主和空插件
 
 窗口是无边框的。标题栏、打开/保存、亮暗切换和窗口按钮在同一条栏里，使用 TDesign 组件，不再使用系统标题栏。皮肤记在本地 `aiot-theme`，默认深色。渲染进程通过 `window.desktop` 调用 `saveWorkspace`、`openWorkspace`、`getPluginStatus`、窗口最小化和关闭，以及会话的连接、断开、发送和批次订阅。不要在渲染进程里直接读写工程文件，也不要 import `pro/`。字节适配器只在主进程运行。
 
-会话字段是 `id`、`title`、`kind`，字节会话还可以有可选 `connection`。媒体协议仍然只是占位标签。重新打开工程后保留连接参数，不自动重连。
+会话字段是 `id`、`title`、`kind`，字节会话、RTSP/RTMP、ONVIF 和 WebRTC 还可以有可选 `connection`。重新打开工程后保留连接参数，不自动重连，也不自动播放。RTSP/RTMP 由主进程按会话拉起 `media-engine.exe`，渲染进程直连 `127.0.0.1` 上的 WebSocket。同时最多 4 路。ONVIF 发现在主进程，选中 Profile 后只填写 RTSP 会话。WebRTC 在渲染进程用 `RTCPeerConnection`，不启动媒体引擎。退出应用前要等各路引擎进程树结束。
 
 ## 打包
 

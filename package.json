@@ -10,6 +10,7 @@
     "pack": "npm run pack -w @aiotdebug/desktop",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
+    "verify:ui": "npm run verify:ui -w @aiotdebug/desktop",
     "lint": "npm run typecheck"
   },
   "devDependencies": {

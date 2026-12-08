@@ -11,6 +11,14 @@
     "./view": {
       "types": "./src/view.ts",
       "default": "./src/view.ts"
+    },
+    "./onvif": {
+      "types": "./src/onvif.ts",
+      "default": "./src/onvif.ts"
+    },
+    "./webrtc": {
+      "types": "./src/webrtc.ts",
+      "default": "./src/webrtc.ts"
     }
   },
   "dependencies": {
