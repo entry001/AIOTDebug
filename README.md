@@ -91,3 +91,7 @@ npm run verify:ui -- --fail-on-exception --expect 开源组件
 ```
 
 输出在 `apps/desktop/test-results/<时间>/`，其中 `ui.png` 是截图，`run.log` 是运行日志，`report.json` 是检查结果。脚本使用临时用户数据目录，不会读到本机已保存的设置。系统文件对话框、真实串口和真实网络连接不在它的覆盖范围内。
+
+## License
+
+本项目采用 GNU General Public License v3.0 开源。协议全文见仓库根目录的 [LICENSE](LICENSE)。
